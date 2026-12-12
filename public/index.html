@@ -1,0 +1,1328 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAIMS — IT Asset Management</title>
+<script>
+  (function () {
+    function createRunner(onSuccess, onFailure) {
+      return new Proxy({}, {
+        get(_, prop) {
+          if (prop === 'withSuccessHandler') {
+            return (fn) => createRunner(fn, onFailure);
+          }
+          if (prop === 'withFailureHandler') {
+            return (fn) => createRunner(onSuccess, fn);
+          }
+          return (...args) => {
+            let body = {};
+            if (String(prop) === 'loginUser') {
+              body = { payload: args[0] };
+            } else if (String(prop) === 'logoutUser') {
+              body = { sessionToken: args[0] };
+            } else {
+              body = { sessionToken: args[0], payload: args[1] };
+            }
+
+            fetch(`/api/${String(prop)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            })
+              .then((res) => res.json())
+              .then((json) => {
+                if (!json.ok) throw new Error(json.error || 'Server error');
+                if (typeof onSuccess === 'function') onSuccess(json.data);
+              })
+              .catch((err) => {
+                if (typeof onFailure === 'function') onFailure(err);
+                else console.error(err);
+              });
+          };
+        }
+      });
+    }
+    window.google = { script: { run: createRunner(null, null) } };
+  })();
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: Arial, sans-serif;
+    --ink: #1c2430;
+    --muted: #647083;
+    --line: #d9dee7;
+    --panel: #ffffff;
+    --page: #f4f6f8;
+    --accent: #0f766e;
+    --danger: #b42318;
+    --warning: #b54708;
+  }
+
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 24px;
+    background: #ffffff;
+    border-bottom: 1px solid var(--line);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 22px;
+  }
+
+  main {
+    display: grid;
+    gap: 18px;
+    padding: 20px;
+  }
+
+  section {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    gap: 12px;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .muted {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: middle;
+    font-size: 14px;
+  }
+
+  th {
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    background: #fafbfc;
+  }
+
+  button,
+  input,
+  select {
+    min-height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+    box-sizing: border-box;
+  }
+
+  button {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    cursor: pointer;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  button.secondary {
+    background: white;
+    color: var(--ink);
+  }
+
+  button.danger {
+    background: var(--danger);
+    border-color: var(--danger);
+  }
+
+  button.warning {
+    background: var(--warning);
+    border-color: var(--warning);
+    color: white;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  button.sm {
+    min-height: 30px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  input,
+  select {
+    padding: 0 10px;
+    width: 100%;
+    background: #fff;
+    color: var(--ink);
+  }
+
+  form.grid-form {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .field-group {
+    display: grid;
+    gap: 4px;
+  }
+
+  .field-group label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .span-2 {
+    grid-column: span 2;
+  }
+
+  .span-3 {
+    grid-column: span 3;
+  }
+
+  .span-4 {
+    grid-column: span 4;
+  }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .filter-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 2fr) repeat(4, minmax(130px, 1fr)) auto;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .catalog-card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px;
+    display: grid;
+    gap: 10px;
+    background: #fafbfc;
+  }
+
+  .catalog-add-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .catalog-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .chip button {
+    min-height: 20px;
+    padding: 0 6px;
+    font-size: 11px;
+    border-radius: 999px;
+  }
+
+  .state-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .state-In\ Stock { background: #e6f4ea; color: #137333; }
+  .state-In\ Use { background: #e8f0fe; color: #1967d2; }
+  .state-Maintenance { background: #fef3c7; color: #b45309; }
+  .state-Retired { background: #eceff1; color: #455a64; }
+
+  .message {
+    padding: 12px 16px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .login-shell {
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    padding: 20px;
+  }
+
+  .login-panel {
+    width: min(420px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .login-panel form {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 16px;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(28, 36, 48, 0.65);
+    display: none;
+    place-items: center;
+    padding: 20px;
+    z-index: 9999;
+  }
+
+  .modal-overlay.active {
+    display: grid;
+  }
+
+  .modal-box {
+    background: var(--panel);
+    border-radius: 10px;
+    width: min(520px, 100%);
+    border: 1px solid var(--line);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .modal-body {
+    padding: 16px 18px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .modal-footer {
+    padding: 14px 18px;
+    background: #fafbfc;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .toast-banner {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 10000;
+    min-width: 280px;
+    max-width: 440px;
+    background: #1c2430;
+    color: #ffffff;
+    border-left: 5px solid var(--accent);
+    border-radius: 8px;
+    padding: 14px 18px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(-16px);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+
+  .toast-banner.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .toast-banner.error {
+    background: #7f1d1d;
+    border-left-color: #f87171;
+  }
+
+  .toast-close {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 18px;
+    line-height: 1;
+    padding: 0 4px;
+    min-height: auto;
+    cursor: pointer;
+  }
+
+  @media (max-width: 900px) {
+    .filter-row,
+    .catalog-grid {
+      grid-template-columns: 1fr;
+    }
+
+    form.grid-form {
+      grid-template-columns: 1fr;
+    }
+
+    .span-2, .span-3, .span-4 {
+      grid-column: auto;
+    }
+
+    .modal-body {
+      grid-template-columns: 1fr;
+    }
+
+    header,
+    .section-header,
+    .actions {
+      align-items: stretch;
+      flex-direction: column;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="toastBanner" class="toast-banner" role="status" aria-live="polite">
+  <span id="toastText"></span>
+  <button type="button" class="toast-close" onclick="hideToast()" aria-label="Close notification">&times;</button>
+</div>
+
+<div id="editAssetModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Edit Asset</h3>
+      <button type="button" class="secondary sm" onclick="closeEditModal()">Close</button>
+    </div>
+    <form id="editAssetForm" onsubmit="saveAssetEdit(event)">
+      <input type="hidden" id="editOriginalAssetTag">
+      <div class="modal-body">
+        <div class="field-group">
+          <label for="editAssetTag">Asset Tag *</label>
+          <input id="editAssetTag" required type="text">
+        </div>
+        <div class="field-group">
+          <label for="editSerialNumber">S/N *</label>
+          <input id="editSerialNumber" required type="text">
+        </div>
+        <div class="field-group">
+          <label for="editCategorySelect">Category *</label>
+          <select id="editCategorySelect" required></select>
+          <input id="editCategoryCustom" class="hidden" type="text" placeholder="Enter new category (Admin)">
+        </div>
+        <div class="field-group">
+          <label for="editManufacturerSelect">Manufacturer *</label>
+          <select id="editManufacturerSelect" required></select>
+        </div>
+        <div class="field-group">
+          <label for="editAssignedToSelect">Assigned To</label>
+          <select id="editAssignedToSelect"></select>
+        </div>
+        <div class="field-group">
+          <label for="editLocationSelect">Location *</label>
+          <select id="editLocationSelect" required></select>
+        </div>
+        <div class="field-group span-2">
+          <label for="editStateSelect">State *</label>
+          <select id="editStateSelect" required></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="secondary" onclick="closeEditModal()">Cancel</button>
+        <button type="submit">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="loginView" class="login-shell">
+  <section class="login-panel">
+    <div class="section-header">
+      <div>
+        <h1>SAIMS ITAM</h1>
+        <div class="muted">Sign in with your username and password.</div>
+      </div>
+    </div>
+    <form onsubmit="login(event)">
+      <input id="loginUsername" required type="text" autocomplete="username" placeholder="Username">
+      <input id="loginPassword" required type="password" autocomplete="current-password" placeholder="Password">
+      <button type="submit">Log In</button>
+    </form>
+    <div id="loginMessage" class="message"></div>
+  </section>
+</div>
+
+<div id="appView" class="hidden">
+  <header>
+    <div>
+      <h1>SAIMS — IT Asset Management</h1>
+      <div id="currentUser" class="muted">Loading account...</div>
+    </div>
+    <div class="actions">
+      <button class="secondary" type="button" onclick="loadState(true)">Refresh</button>
+      <button class="secondary" type="button" onclick="logout()">Log Out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="assetCreateSection" hidden>
+      <div class="section-header">
+        <h2>Add Asset</h2>
+        <span class="muted">Admins and Managers only. Asset Tag and S/N are required.</span>
+      </div>
+      <form class="grid-form" onsubmit="addAsset(event)">
+        <div class="field-group">
+          <label for="newAssetTag">Asset Tag *</label>
+          <input id="newAssetTag" required type="text" placeholder="e.g. AST-1001">
+        </div>
+        <div class="field-group">
+          <label for="newSerialNumber">S/N *</label>
+          <input id="newSerialNumber" required type="text" placeholder="Enter serial number">
+        </div>
+        <div class="field-group">
+          <label for="newCategorySelect">Category *</label>
+          <select id="newCategorySelect" required></select>
+          <input id="newCategoryCustom" class="hidden" type="text" placeholder="Custom category (Admin only)">
+        </div>
+        <div class="field-group">
+          <label for="newManufacturerSelect">Manufacturer *</label>
+          <select id="newManufacturerSelect" required></select>
+        </div>
+        <div class="field-group">
+          <label for="newAssignedToSelect">Assigned To</label>
+          <select id="newAssignedToSelect"></select>
+        </div>
+        <div class="field-group">
+          <label for="newLocationSelect">Location *</label>
+          <select id="newLocationSelect" required></select>
+        </div>
+        <div class="field-group">
+          <label for="newStateSelect">State *</label>
+          <select id="newStateSelect" required></select>
+        </div>
+        <div class="field-group" style="justify-content: flex-end;">
+          <button type="submit">Add Asset</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <div class="section-header">
+        <h2>IT Assets</h2>
+        <span id="assetCountLabel" class="muted">0 assets</span>
+      </div>
+      <div class="filter-row">
+        <input id="filterSearch" type="text" placeholder="Search Asset Tag, S/N, or Assigned To..." oninput="applyAssetFilters()">
+        <select id="filterCategory" onchange="applyAssetFilters()">
+          <option value="">All Categories</option>
+        </select>
+        <select id="filterManufacturer" onchange="applyAssetFilters()">
+          <option value="">All Manufacturers</option>
+        </select>
+        <select id="filterAssignedTo" onchange="applyAssetFilters()">
+          <option value="">All Assignees</option>
+        </select>
+        <select id="filterLocation" onchange="applyAssetFilters()">
+          <option value="">All Locations</option>
+        </select>
+        <button class="secondary" type="button" onclick="clearAssetFilters()">Clear</button>
+      </div>
+      <div class="table-wrap" id="assetsTableWrap"></div>
+    </section>
+
+    <section id="adminCatalogSection" hidden>
+      <div class="section-header">
+        <h2>Admin Allowed Lists (Category, Manufacturer, Location)</h2>
+        <span class="muted">Admins only. Dropdown choices come from these lists.</span>
+      </div>
+      <div class="catalog-grid">
+        <div class="catalog-card">
+          <h3>Categories</h3>
+          <div class="catalog-add-row">
+            <input id="catalogCategoryInput" type="text" placeholder="Add category (e.g. Laptop)">
+            <button type="button" onclick="addCatalogItem('category', 'catalogCategoryInput')">Add</button>
+          </div>
+          <div id="catalogCategoryChips" class="catalog-list"></div>
+        </div>
+        <div class="catalog-card">
+          <h3>Manufacturers</h3>
+          <div class="catalog-add-row">
+            <input id="catalogManufacturerInput" type="text" placeholder="Add manufacturer (e.g. Dell)">
+            <button type="button" onclick="addCatalogItem('manufacturer', 'catalogManufacturerInput')">Add</button>
+          </div>
+          <div id="catalogManufacturerChips" class="catalog-list"></div>
+        </div>
+        <div class="catalog-card">
+          <h3>Locations</h3>
+          <div class="catalog-add-row">
+            <input id="catalogLocationInput" type="text" placeholder="Add location (e.g. HQ Stockroom)">
+            <button type="button" onclick="addCatalogItem('location', 'catalogLocationInput')">Add</button>
+          </div>
+          <div id="catalogLocationChips" class="catalog-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="adminUsersSection" hidden>
+      <div class="section-header">
+        <h2>Users & Passwords</h2>
+        <span class="muted">Admins only.</span>
+      </div>
+      <form class="grid-form" onsubmit="addUser(event)">
+        <div class="field-group">
+          <label for="userUsername">Username *</label>
+          <input id="userUsername" required type="text" placeholder="e.g. jsmith">
+        </div>
+        <div class="field-group">
+          <label for="userName">Full Name</label>
+          <input id="userName" type="text" placeholder="Full Name">
+        </div>
+        <div class="field-group">
+          <label for="userPassword">Password *</label>
+          <input id="userPassword" required type="password" placeholder="Min 4 chars">
+        </div>
+        <div class="field-group">
+          <label for="userRole">Role *</label>
+          <select id="userRole">
+            <option value="viewer">Viewer</option>
+            <option value="technician">Technician</option>
+            <option value="manager">Manager</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="field-group span-4" style="align-items: flex-end;">
+          <button type="submit">Add User</button>
+        </div>
+      </form>
+
+      <div class="section-header">
+        <h2>Change User Password</h2>
+        <span class="muted">Select an active user and set a new password.</span>
+      </div>
+      <form class="grid-form" onsubmit="changeUserPassword(event)">
+        <div class="field-group">
+          <label for="resetUserSelect">Active User *</label>
+          <select id="resetUserSelect" required>
+            <option value="">-- Select Active User --</option>
+          </select>
+        </div>
+        <div class="field-group span-2">
+          <label for="resetUserPassword">New Password *</label>
+          <input id="resetUserPassword" required type="password" placeholder="New Password">
+        </div>
+        <div class="field-group" style="justify-content: flex-end;">
+          <button type="submit">Update Password</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <div class="section-header">
+        <h2>Audit Log</h2>
+        <span class="muted">Shows who made each change and recorded field values.</span>
+      </div>
+      <div class="table-wrap" id="auditLogWrap"></div>
+    </section>
+
+    <div id="message" class="message"></div>
+  </main>
+</div>
+
+<script>
+  const rank = { viewer: 0, technician: 1, manager: 2, admin: 3 };
+  let state = null;
+  let sessionToken = sessionStorage.getItem('saimsSessionToken') || '';
+  let toastTimer = null;
+
+  function showToast(message, isError = false) {
+    const banner = document.getElementById('toastBanner');
+    const textEl = document.getElementById('toastText');
+    if (!banner || !textEl) return;
+    textEl.textContent = message;
+    banner.classList.toggle('error', Boolean(isError));
+    banner.classList.add('visible');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      banner.classList.remove('visible');
+    }, 4500);
+  }
+
+  function hideToast() {
+    const banner = document.getElementById('toastBanner');
+    if (banner) banner.classList.remove('visible');
+    if (toastTimer) clearTimeout(toastTimer);
+  }
+
+  function can(role) {
+    return state && state.currentUser && (rank[state.currentUser.role] ?? 0) >= (rank[role] ?? 0);
+  }
+
+  function isAdmin() {
+    return can('admin');
+  }
+
+  if (sessionToken) {
+    loadState(false);
+  } else {
+    showLogin();
+  }
+
+  function login(event) {
+    event.preventDefault();
+    setLoginMessage('Signing in...');
+    google.script.run
+      .withSuccessHandler((result) => {
+        sessionToken = result.sessionToken;
+        sessionStorage.setItem('saimsSessionToken', sessionToken);
+        render(result.state);
+        showToast(`Signed in as ${result.state.currentUser.username}.`);
+      })
+      .withFailureHandler((error) => {
+        sessionStorage.removeItem('saimsSessionToken');
+        sessionToken = '';
+        const msg = error.message || String(error);
+        setLoginMessage(msg);
+        showToast(msg, true);
+      })
+      .loginUser({
+        username: document.getElementById('loginUsername').value,
+        password: document.getElementById('loginPassword').value
+      });
+  }
+
+  function logout() {
+    const token = sessionToken;
+    sessionStorage.removeItem('saimsSessionToken');
+    sessionToken = '';
+    state = null;
+    showLogin();
+    showToast('Logged out.');
+    if (token) {
+      google.script.run.logoutUser(token);
+    }
+  }
+
+  function showLogin() {
+    document.getElementById('loginView').classList.remove('hidden');
+    document.getElementById('appView').classList.add('hidden');
+    setLoginMessage('');
+  }
+
+  function loadState(notify = false) {
+    if (!sessionToken) {
+      showLogin();
+      return;
+    }
+    setMessage('Loading...');
+    google.script.run
+      .withSuccessHandler((nextState) => {
+        render(nextState);
+        if (notify) showToast('Refreshed.');
+      })
+      .withFailureHandler((error) => {
+        sessionStorage.removeItem('saimsSessionToken');
+        sessionToken = '';
+        showLogin();
+        const msg = error.message || String(error);
+        setLoginMessage(msg);
+        showToast(msg, true);
+      })
+      .getAppState(sessionToken);
+  }
+
+  function render(nextState) {
+    state = nextState;
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('currentUser').textContent =
+      `${state.currentUser.name || state.currentUser.username} (${state.currentUser.username}) — ${state.currentUser.role}`;
+
+    document.getElementById('assetCreateSection').hidden = !can('manager');
+    document.getElementById('adminCatalogSection').hidden = !isAdmin();
+    document.getElementById('adminUsersSection').hidden = !isAdmin();
+
+    populateFormDropdowns();
+    populateFilterDropdowns();
+    applyAssetFilters();
+    renderCatalogChips();
+    populateActiveUserSelect();
+    renderAuditLog();
+    setMessage('Ready.');
+  }
+
+  function buildOptionList(items, placeholder, selectedValue = '') {
+    const opts = [`<option value="">${escapeHtml(placeholder)}</option>`];
+    for (const item of items) {
+      const sel = String(item) === String(selectedValue) ? ' selected' : '';
+      opts.push(`<option value="${escapeHtml(item)}"${sel}>${escapeHtml(item)}</option>`);
+    }
+    return opts.join('');
+  }
+
+  function populateFormDropdowns() {
+    const cats = state.catalog.categories || [];
+    const mfrs = state.catalog.manufacturers || [];
+    const locs = state.catalog.locations || [];
+    const states = state.catalog.states || ['In Stock', 'In Use', 'Maintenance', 'Retired'];
+    const activeUsers = (state.users || [])
+      .filter((u) => String(u.active ?? 'TRUE').trim().toUpperCase() === 'TRUE')
+      .map((u) => u.username);
+
+    const newCatSel = document.getElementById('newCategorySelect');
+    const newCatCustom = document.getElementById('newCategoryCustom');
+    const prevNewCat = newCatSel.value;
+    const catOptions = [...cats];
+    if (isAdmin()) catOptions.push('__CUSTOM__');
+    newCatSel.innerHTML =
+      '<option value="">-- Select Category --</option>' +
+      cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') +
+      (isAdmin() ? '<option value="__CUSTOM__">+ Custom Category (Admin)</option>' : '');
+    if (cats.includes(prevNewCat)) newCatSel.value = prevNewCat;
+    newCatCustom.classList.toggle('hidden', !(isAdmin() && newCatSel.value === '__CUSTOM__'));
+
+    newCatSel.onchange = () => {
+      newCatCustom.classList.toggle('hidden', !(isAdmin() && newCatSel.value === '__CUSTOM__'));
+    };
+
+    const newMfrSel = document.getElementById('newManufacturerSelect');
+    const prevMfr = newMfrSel.value;
+    newMfrSel.innerHTML = buildOptionList(mfrs, '-- Select Manufacturer --', prevMfr);
+
+    const newUserSel = document.getElementById('newAssignedToSelect');
+    const prevUser = newUserSel.value;
+    newUserSel.innerHTML = buildOptionList(activeUsers, '-- Unassigned --', prevUser);
+
+    const newLocSel = document.getElementById('newLocationSelect');
+    const prevLoc = newLocSel.value;
+    newLocSel.innerHTML = buildOptionList(locs, '-- Select Location --', prevLoc);
+
+    const newStateSel = document.getElementById('newStateSelect');
+    const prevState = newStateSel.value || 'In Stock';
+    newStateSel.innerHTML = buildOptionList(states, '-- Select State --', prevState);
+  }
+
+  function populateFilterDropdowns() {
+    const cats = state.catalog.categories || [];
+    const mfrs = state.catalog.manufacturers || [];
+    const locs = state.catalog.locations || [];
+    const assignees = Array.from(new Set((state.assets || []).map((a) => a.assignedTo).filter(Boolean))).sort();
+
+    const fCat = document.getElementById('filterCategory');
+    const fMfr = document.getElementById('filterManufacturer');
+    const fUsr = document.getElementById('filterAssignedTo');
+    const fLoc = document.getElementById('filterLocation');
+
+    const vCat = fCat.value;
+    const vMfr = fMfr.value;
+    const vUsr = fUsr.value;
+    const vLoc = fLoc.value;
+
+    fCat.innerHTML = buildOptionList(cats, 'All Categories', vCat);
+    fMfr.innerHTML = buildOptionList(mfrs, 'All Manufacturers', vMfr);
+    fUsr.innerHTML = buildOptionList(assignees, 'All Assignees', vUsr);
+    fLoc.innerHTML = buildOptionList(locs, 'All Locations', vLoc);
+  }
+
+  function applyAssetFilters() {
+    const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+    const cat = document.getElementById('filterCategory').value;
+    const mfr = document.getElementById('filterManufacturer').value;
+    const usr = document.getElementById('filterAssignedTo').value;
+    const loc = document.getElementById('filterLocation').value;
+
+    const filtered = (state.assets || []).filter((asset) => {
+      const matchesQuery =
+        !q ||
+        String(asset.assetTag || '').toLowerCase().includes(q) ||
+        String(asset.serialNumber || '').toLowerCase().includes(q) ||
+        String(asset.assignedTo || '').toLowerCase().includes(q);
+      const matchesCat = !cat || asset.category === cat;
+      const matchesMfr = !mfr || asset.manufacturer === mfr;
+      const matchesUsr = !usr || asset.assignedTo === usr;
+      const matchesLoc = !loc || asset.location === loc;
+      return matchesQuery && matchesCat && matchesMfr && matchesUsr && matchesLoc;
+    });
+
+    document.getElementById('assetCountLabel').textContent =
+      `${filtered.length} of ${(state.assets || []).length} assets`;
+
+    renderAssetsTable(filtered);
+  }
+
+  function clearAssetFilters() {
+    document.getElementById('filterSearch').value = '';
+    document.getElementById('filterCategory').value = '';
+    document.getElementById('filterManufacturer').value = '';
+    document.getElementById('filterAssignedTo').value = '';
+    document.getElementById('filterLocation').value = '';
+    applyAssetFilters();
+  }
+
+  function renderAssetsTable(assets) {
+    const canEdit = can('manager');
+    const canRetire = can('manager');
+    const canDelete = isAdmin();
+
+    if (!assets.length) {
+      document.getElementById('assetsTableWrap').innerHTML =
+        '<div class="message">No assets match the current filter.</div>';
+      return;
+    }
+
+    const rows = assets.map((a) => {
+      const actionButtons = [];
+      if (canEdit) {
+        actionButtons.push(
+          `<button type="button" class="secondary sm" onclick="openEditModal('${escapeAttr(a.assetTag)}')">Edit</button>`
+        );
+      }
+      if (canRetire && a.state !== 'Retired') {
+        actionButtons.push(
+          `<button type="button" class="warning sm" onclick="retireAsset('${escapeAttr(a.assetTag)}')">Retire</button>`
+        );
+      }
+      if (canDelete) {
+        actionButtons.push(
+          `<button type="button" class="danger sm" onclick="deleteAsset('${escapeAttr(a.assetTag)}')">Delete</button>`
+        );
+      }
+
+      const badgeClass = `state-${String(a.state || '').replace(/\s+/g, '\\ ')}`;
+
+      return `
+        <tr>
+          <td><strong>${escapeHtml(a.assetTag)}</strong></td>
+          <td>${escapeHtml(a.serialNumber)}</td>
+          <td>${escapeHtml(a.category)}</td>
+          <td>${escapeHtml(a.manufacturer)}</td>
+          <td>${escapeHtml(a.assignedTo || 'Unassigned')}</td>
+          <td>${escapeHtml(a.location)}</td>
+          <td><span class="state-badge ${badgeClass}">${escapeHtml(a.state)}</span></td>
+          <td><div class="actions">${actionButtons.join('') || '<span class="muted">—</span>'}</div></td>
+        </tr>
+      `;
+    }).join('');
+
+    document.getElementById('assetsTableWrap').innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Asset Tag</th>
+            <th>S/N</th>
+            <th>Category</th>
+            <th>Manufacturer</th>
+            <th>Assigned To</th>
+            <th>Location</th>
+            <th>State</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+
+  function addAsset(event) {
+    event.preventDefault();
+    const assetTag = document.getElementById('newAssetTag').value.trim();
+    const serialNumber = document.getElementById('newSerialNumber').value.trim();
+    const catSelVal = document.getElementById('newCategorySelect').value;
+    const category =
+      catSelVal === '__CUSTOM__'
+        ? document.getElementById('newCategoryCustom').value.trim()
+        : catSelVal;
+    const manufacturer = document.getElementById('newManufacturerSelect').value;
+    const assignedTo = document.getElementById('newAssignedToSelect').value;
+    const location = document.getElementById('newLocationSelect').value;
+    const stateVal = document.getElementById('newStateSelect').value;
+
+    setMessage('Adding asset...');
+    google.script.run
+      .withSuccessHandler((nextState) => {
+        document.getElementById('newAssetTag').value = '';
+        document.getElementById('newSerialNumber').value = '';
+        document.getElementById('newCategoryCustom').value = '';
+        document.getElementById('newAssignedToSelect').value = '';
+        render(nextState);
+        showToast(`Asset added: ${assetTag}.`);
+      })
+      .withFailureHandler(showError)
+      .addAsset(sessionToken, {
+        assetTag,
+        serialNumber,
+        category,
+        manufacturer,
+        assignedTo,
+        location,
+        state: stateVal
+      });
+  }
+
+  function openEditModal(assetTag) {
+    const asset = (state.assets || []).find((a) => a.assetTag === assetTag);
+    if (!asset) return;
+
+    const cats = state.catalog.categories || [];
+    const mfrs = state.catalog.manufacturers || [];
+    const locs = state.catalog.locations || [];
+    const states = state.catalog.states || ['In Stock', 'In Use', 'Maintenance', 'Retired'];
+    const activeUsers = (state.users || [])
+      .filter((u) => String(u.active ?? 'TRUE').trim().toUpperCase() === 'TRUE')
+      .map((u) => u.username);
+
+    document.getElementById('editOriginalAssetTag').value = asset.assetTag;
+    document.getElementById('editAssetTag').value = asset.assetTag;
+    document.getElementById('editSerialNumber').value = asset.serialNumber;
+
+    const editCatSel = document.getElementById('editCategorySelect');
+    const editCatCustom = document.getElementById('editCategoryCustom');
+    editCatSel.innerHTML =
+      '<option value="">-- Select Category --</option>' +
+      cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') +
+      (isAdmin() ? '<option value="__CUSTOM__">+ Custom Category (Admin)</option>' : '');
+    editCatSel.value = cats.includes(asset.category) ? asset.category : '';
+    editCatCustom.value = '';
+    editCatCustom.classList.add('hidden');
+    editCatSel.onchange = () => {
+      editCatCustom.classList.toggle('hidden', !(isAdmin() && editCatSel.value === '__CUSTOM__'));
+    };
+
+    document.getElementById('editManufacturerSelect').innerHTML =
+      buildOptionList(mfrs, '-- Select Manufacturer --', asset.manufacturer);
+    document.getElementById('editAssignedToSelect').innerHTML =
+      buildOptionList(activeUsers, '-- Unassigned --', asset.assignedTo);
+    document.getElementById('editLocationSelect').innerHTML =
+      buildOptionList(locs, '-- Select Location --', asset.location);
+    document.getElementById('editStateSelect').innerHTML =
+      buildOptionList(states, '-- Select State --', asset.state);
+
+    document.getElementById('editAssetModal').classList.add('active');
+  }
+
+  function closeEditModal() {
+    document.getElementById('editAssetModal').classList.remove('active');
+  }
+
+  function saveAssetEdit(event) {
+    event.preventDefault();
+    const originalAssetTag = document.getElementById('editOriginalAssetTag').value;
+    const assetTag = document.getElementById('editAssetTag').value.trim();
+    const serialNumber = document.getElementById('editSerialNumber').value.trim();
+    const catSelVal = document.getElementById('editCategorySelect').value;
+    const category =
+      catSelVal === '__CUSTOM__'
+        ? document.getElementById('editCategoryCustom').value.trim()
+        : catSelVal;
+    const manufacturer = document.getElementById('editManufacturerSelect').value;
+    const assignedTo = document.getElementById('editAssignedToSelect').value;
+    const location = document.getElementById('editLocationSelect').value;
+    const stateVal = document.getElementById('editStateSelect').value;
+
+    setMessage('Saving asset changes...');
+    google.script.run
+      .withSuccessHandler((nextState) => {
+        closeEditModal();
+        render(nextState);
+        showToast(`Asset updated: ${assetTag}.`);
+      })
+      .withFailureHandler(showError)
+      .updateAsset(sessionToken, {
+        originalAssetTag,
+        assetTag,
+        serialNumber,
+        category,
+        manufacturer,
+        assignedTo,
+        location,
+        state: stateVal
+      });
+  }
+
+  function retireAsset(assetTag) {
+    setMessage(`Retiring ${assetTag}...`);
+    google.script.run
+      .withSuccessHandler((nextState) => {
+        render(nextState);
+        showToast(`Asset retired: ${assetTag}.`);
+      })
+      .withFailureHandler(showError)
+      .retireAsset(sessionToken, { assetTag });
+  }
+
+  function deleteAsset(assetTag) {
+    setMessage(`Deleting ${assetTag}...`);
+    google.script.run
+      .withSuccessHandler((nextState) => {
+        render(nextState);
+        showToast(`Asset deleted: ${assetTag}.`);
+      })
+      .withFailureHandler(showError)
+      .deleteAsset(sessionToken, { assetTag });
+  }
+
+  function renderCatalogChips() {
+    if (!isAdmin()) return;
+    renderChipGroup('category', 'catalogCategoryChips', state.catalog.categories || []);
+    renderChipGroup('manufacturer', 'catalogManufacturerChips', state.catalog.manufacturers || []);
+    renderChipGroup('location', 'catalogLocationChips', state.catalog.locations || []);
+  }
+
+  function renderChipGroup(listType, containerId, values) {
+    const el = document.getElementById(containerId);
+    if (!values.length) {
+      el.innerHTML = '<span class="muted">None added yet.</span>';
+      return;
+    }
+    el.innerHTML = values
+      .map(
+        (val) => `
+          <span class="chip">
+            ${escapeHtml(val)}
+            <button type="button" class="danger" onclick="removeCatalogItem('${escapeAttr(listType)}', '${escapeAttr(val)}')" title="Remove">&times;</button>
+          </span>
+        `
+      )
+      .join('');
+  }
+
+  function addCatalogItem(listType, inputId) {
+    const input = document.getElementById(inputId);
+    const value = input.value.trim();
+    if (!value) {
+      showToast('Enter a value first.', true);
+      return;
+    }
+    setMessage(`Adding ${listType}...`);
+    google.script.run
+      .withSuccessHandler((nextState) => {
+        input.value = '';
+        render(nextState);
+        showToast(`${listType.charAt(0).toUpperCase() + listType.slice(1)} added: ${value}.`);
+      })
+      .withFailureHandler(showError)
+      .addCatalogItem(sessionToken, { listType, value });
+  }
+
+  function removeCatalogItem(listType, value) {
+    setMessage(`Removing ${listType}...`);
+    google.script.run
+      .withSuccessHandler((nextState) => {
+        render(nextState);
+        showToast(`${listType.charAt(0).toUpperCase() + listType.slice(1)} removed: ${value}.`);
+      })
+      .withFailureHandler(showError)
+      .removeCatalogItem(sessionToken, { listType, value });
+  }
+
+  function populateActiveUserSelect() {
+    const select = document.getElementById('resetUserSelect');
+    if (!select || !Array.isArray(state.users)) return;
+    const prev = select.value;
+    const activeUsers = state.users.filter(
+      (u) => String(u.active ?? 'TRUE').trim().toUpperCase() === 'TRUE'
+    );
+    select.innerHTML =
+      '<option value="">-- Select Active User --</option>' +
+      activeUsers
+        .map(
+          (u) =>
+            `<option value="${escapeHtml(u.username)}">${escapeHtml(u.username)}${
+              u.name ? ` (${escapeHtml(u.name)})` : ''
+            } — ${escapeHtml(u.role)}</option>`
+        )
+        .join('');
+    if (activeUsers.some((u) => u.username === prev)) select.value = prev;
+  }
+
+  function addUser(event) {
+    event.preventDefault();
+    const username = document.getElementById('userUsername').value.trim();
+    setMessage('Adding user...');
+    google.script.run
+      .withSuccessHandler((nextState) => {
+        document.getElementById('userUsername').value = '';
+        document.getElementById('userName').value = '';
+        document.getElementById('userPassword').value = '';
+        render(nextState);
+        showToast(`User added: ${username}.`);
+      })
+      .withFailureHandler(showError)
+      .addUser(sessionToken, {
+        username,
+        name: document.getElementById('userName').value,
+        password: document.getElementById('userPassword').value,
+        role: document.getElementById('userRole').value
+      });
+  }
+
+  function changeUserPassword(event) {
+    event.preventDefault();
+    const username = document.getElementById('resetUserSelect').value;
+    const newPassword = document.getElementById('resetUserPassword').value;
+    setMessage('Updating password...');
+    google.script.run
+      .withSuccessHandler((nextState) => {
+        document.getElementById('resetUserPassword').value = '';
+        render(nextState);
+        showToast(`Password changed for ${username}.`);
+      })
+      .withFailureHandler(showError)
+      .changeUserPassword(sessionToken, { username, newPassword });
+  }
+
+  function renderAuditLog() {
+    const logs = state.auditLogs || [];
+    if (!logs.length) {
+      document.getElementById('auditLogWrap').innerHTML =
+        '<div class="message">No audit entries yet.</div>';
+      return;
+    }
+
+    const rows = logs.map((entry) => `
+      <tr>
+        <td>${escapeHtml(formatDate(entry.timestamp))}</td>
+        <td><strong>${escapeHtml(entry.actorUsername)}</strong></td>
+        <td>${escapeHtml(entry.action)}</td>
+        <td>${escapeHtml(entry.assetTag || entry.entityId || '')}</td>
+        <td>${escapeHtml(entry.serialNumber || '')}</td>
+        <td>${escapeHtml(entry.category || '')}</td>
+        <td>${escapeHtml(entry.manufacturer || '')}</td>
+        <td>${escapeHtml(entry.assignedTo || '')}</td>
+        <td>${escapeHtml(entry.location || '')}</td>
+        <td>${escapeHtml(entry.state || '')}</td>
+        <td>${escapeHtml(entry.summary || '')}</td>
+      </tr>
+    `).join('');
+
+    document.getElementById('auditLogWrap').innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Changed By</th>
+            <th>Action</th>
+            <th>Asset Tag</th>
+            <th>S/N</th>
+            <th>Category</th>
+            <th>Manufacturer</th>
+            <th>Assigned To</th>
+            <th>Location</th>
+            <th>State</th>
+            <th>Summary</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+
+  function setMessage(msg) {
+    document.getElementById('message').textContent = msg;
+  }
+
+  function setLoginMessage(msg) {
+    document.getElementById('loginMessage').textContent = msg;
+  }
+
+  function showError(err) {
+    const msg = err.message || String(err);
+    setMessage(msg);
+    showToast(msg, true);
+  }
+
+  function formatDate(val) {
+    if (!val) return '';
+    const d = new Date(val);
+    return Number.isNaN(d.getTime()) ? val : d.toLocaleString();
+  }
+
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+  }
+
+  function escapeAttr(val) {
+    return escapeHtml(val);
+  }
+</script>
+</body>
+</html>

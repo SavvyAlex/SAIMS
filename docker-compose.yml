@@ -1,0 +1,14 @@
+services:
+  saims:
+    build: .
+    container_name: saims-app
+    restart: unless-stopped
+    ports:
+      - "3005:3000"
+    volumes:
+      - /volume1/docker/saims/data:/app/data
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DB_PATH=/app/data/saims.db
+      - SESSION_TTL_HOURS=6
