@@ -34,6 +34,49 @@ SAIMS is a lightweight, self-hosted IT Asset Management (ITAM) web application b
 ### Option 1: Run with Docker Compose
 
 1. Clone or download this repository:
-   
+   ```bash
    git clone [https://github.com/SavvyAlex/SAIMS.git](https://github.com/SavvyAlex/SAIMS.git)
    cd SAIMS
+   ```
+2. Start the container:
+   ```bash
+   docker compose up -d
+   ```
+3. Open your browser and navigate to `http://localhost:3005` (or the host port configured in `docker-compose.yml`).
+
+### Option 2: Run Locally with Node.js
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Ensure a `data/` directory exists for the SQLite database file:
+   ```bash
+   mkdir -p data
+   ```
+3. Start the server:
+   ```bash
+   npm start
+   ```
+4. Open `http://localhost:3000` in your browser.
+
+---
+
+## Initial Login & Setup
+
+- **Default Admin Credentials:** `admin` / `admin123` *(change this password immediately after your first login under **Users & Passwords**)*.
+- **First-Time Configuration:** Log in as an Admin and populate your allowed **Categories**, **Manufacturers**, and **Locations** under **Admin Allowed Lists** before adding assets.
+
+---
+
+## Project Structure
+
+```text
+SAIMS/
+├── public/
+│   └── index.html        # Single-page ITAM web interface
+├── server.js             # Express API, RBAC, SQLite schema, and audit logging
+├── package.json          # Node.js dependencies and start script
+├── docker-compose.yml    # Container deployment configuration
+└── .gitignore            # Excludes local SQLite databases, .env, and node_modules
+```
