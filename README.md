@@ -46,19 +46,31 @@ SAIMS is a lightweight, self-hosted web application built with Node.js, Express,
 
 ### Option 2: Run Locally with Node.js
 
-1. Install dependencies:
+1. **Check if Node.js is already installed:**
+   - Open **Command Prompt** (press the Windows key, type `cmd`, and press **Enter**).
+   - Type the two commands below and press **Enter** after each one:
+     ```cmd
+     node -v
+     npm -v
+     ```
+   - **If version numbers show up** (for example, `v22.24.0` and `10.9.4`), skip to **Step 2**.
+   - **If you see an error** like `'node' is not recognized as an internal or external command`, Node.js is not installed yet:
+     1. Go to [nodejs.org](https://nodejs.org/) and download **Node.js 22 LTS** (recommended for prebuilt database support), or run `winget install --id OpenJS.NodeJS.22 -e --source winget` in Command Prompt/PowerShell.
+     2. Run the installer and finish setup.
+     3. **Close Command Prompt completely** and open a **brand-new Command Prompt** window so Windows picks up the new installation, then run `node -v` and `npm -v` again to confirm version numbers appear.
+2. **Install dependencies:**
    ```bash
    npm install
    ```
-2. Ensure a `data/` directory exists for the SQLite database file:
+3. **Ensure a `data/` directory exists for the SQLite database file:**
    ```bash
    mkdir -p data
    ```
-3. Start the server:
+4. **Start the server:**
    ```bash
    npm start
    ```
-4. Open `http://localhost:3000` in your browser.
+5. **Open SAIMS:** Open your web browser and go to `http://localhost:3000`.
 
 ---
 
