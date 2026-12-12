@@ -34,6 +34,6 @@ SAIMS is a lightweight, self-hosted IT Asset Management (ITAM) web application b
 ### Option 1: Run with Docker Compose
 
 1. Clone or download this repository:
-   ```bash
+   
    git clone [https://github.com/SavvyAlex/SAIMS.git](https://github.com/SavvyAlex/SAIMS.git)
    cd SAIMS
