@@ -1,6 +1,6 @@
-# SAIMS — IT Asset Management (ITAM)
+# SAIMS — Smart Asset Inventory Management System
 
-SAIMS is a lightweight, self-hosted IT Asset Management (ITAM) web application built with Node.js, Express, and SQLite. Modeled after enterprise asset lifecycle workflows, it provides structured hardware inventory tracking, admin-governed lookup catalogs, role-based access control, and field-level audit logging.
+SAIMS is a lightweight, self-hosted web application built with Node.js, Express, and SQLite. Modeled after enterprise asset lifecycle workflows, it provides structured hardware inventory tracking, admin-governed lookup catalogs, role-based access control, and field-level audit logging.
 
 ---
 
